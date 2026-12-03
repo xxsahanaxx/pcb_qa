@@ -58,8 +58,12 @@ pcb_qa/
 │   ├── test_spice.py
 │   ├── test_tool_caller.py
 │   └── test_tool_definitions.py
-├── OSHP_files/                     # Open-source hardware project files
-└── outputs/                        # Generated outputs per project
+├── OSHP_files/                     # Upstream hardware projects (pinned submodules, read-only)
+├── netlist_modifications/          # Fault/Trojan insertion + LLM detection benchmark
+└── outputs/                        # ALL generated outputs
+    ├── Clean/<Board>/              #   derived from the pinned submodule
+    ├── Infected/                   #   faulty / Trojaned variants
+    └── aggregates/                 #   cross-board summaries
 ```
 
 ---
@@ -293,7 +297,46 @@ All LLM traffic is routed through OpenRouter (`OPENROUTER_API_KEY` / `OPENROUTER
 
 ## Test Projects
 
-The included hardware projects live in `OSHP_files/` and are registered in `configs/projects.json`. Each project directory in `outputs/<Project>/` is expected to contain its `circuit_json_file`, `netlist_file`, `spice_circuit_file`, `spice_json_file`, `questions_json_file`, a `datasheets/` folder, and a `results/` tree.
+The included hardware projects are **pinned git submodules** under `OSHP_files/`, one per upstream repository, and are registered in `configs/projects.json`.
+
+### Sources are read-only
+
+`OSHP_files/<repo>` is an *input*. Nothing is ever written there, and no derived
+file ever lives there — the pinned commit **is** the clean baseline, which is why
+there is no `Clean/` level under `OSHP_files/`. The clean/infected axis lives in
+`outputs/` instead:
+
+```
+OSHP_files/<repo>/                  pinned submodule, pristine, never written to
+outputs/Clean/<Board>/              everything derived from that board, clean
+  <board>.net .cir .json .pdf .raw  schematic + SPICE + JSON representations
+  <board>_SPICE_circuit.json
+  <board>_60_questions.json
+  datasheets/  embeddings/  results/
+  kicad/                            migrated clean sheets + PROVENANCE.json
+  raw_export/                       unprocessed kicad-cli exports
+outputs/Infected/<Family>/<Variant>/<Board>/   faulty boards (mutated sheets only)
+outputs/Infected/Legacy/            retired hand-made trojans, as patches
+```
+
+Get the sources with:
+
+```bash
+git submodule update --init --recursive
+```
+
+### Do not run KiCad inside a submodule
+
+Opening a project in place makes KiCad rewrite the upstream sheets (it migrates
+the file format) and scatter `.kicad_prl`, `-backups/` and `_autosave-*` through
+the checkout, which silently invalidates the pin. Copy the project out to a
+scratch directory first, or work from `outputs/Clean/<Board>/kicad/`.
+
+`kicad-cli` 9 has **no** `sch upgrade` command and exports an *empty* netlist
+from a legacy `.sch` without reporting an error, so the format migration cannot
+be reproduced headlessly. The migrated sheets under `outputs/Clean/<Board>/kicad/`
+are therefore committed derived data; each carries a `PROVENANCE.json` naming its
+submodule, pinned commit, root sheet and KiCad version.
 
 | Project | Type |
 |---------|------|
