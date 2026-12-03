@@ -47,17 +47,23 @@ Usage
     # score the datasheet readers against the curated answers
     python scripts/generate_questions.py score
 
-Two files per board
--------------------
-``<board>_60_questions.json`` is the curated set and the input to everything
-here. ``balance`` writes ``<board>_120_questions.json`` next to it -- the same
-60 questions at Q1..Q60 plus an opposite-answer counterpart for each at
-Q61..Q120, giving 60 YES / 60 NO. The 60-question file is never modified by
-``balance``, so results already scored against it stay matched to it, and both
-sets remain usable.
+Where the files live
+--------------------
+Question sets and their review sidecars sit in a ``questions/`` directory under
+each board, away from the netlists and SPICE decks::
 
-``configs/projects.json`` still points at the 60-question file; point your
-runner at the ``_120_questions.json`` path to use the balanced set.
+    outputs/Clean/<Board>/questions/
+        <board>_60_questions.json           curated; the input to everything here
+        <board>_120_questions.json          balanced; written by `balance`
+        <board>_120_questions_REVIEW.md     the machine-decided answers in it
+
+``balance`` copies the 60 curated questions to Q1..Q60 and adds an
+opposite-answer counterpart for each at Q61..Q120, giving 60 YES / 60 NO. It
+never modifies the 60-question file, so results already scored against that set
+stay matched to it and both sets remain usable.
+
+``configs/projects.json`` points at the 60-question file; point your runner at
+the ``_120_questions.json`` path to use the balanced set.
 
 Run from the repo root, or point ``--config`` at ``configs/projects.json``.
 """
@@ -1609,12 +1615,18 @@ def cmd_new(args: argparse.Namespace) -> int:
     return status
 
 
+#: Question sets and their review sidecars live here, under the board
+#: directory, so they do not sit amongst the netlists and SPICE decks.
+QUESTIONS_SUBDIR = "questions"
+
+
 def balanced_path(qpath: str) -> str:
     """Where the 120-question set for ``qpath`` lives.
 
-    ``..._60_questions.json`` -> ``..._120_questions.json``. The 60-question
-    file is an input and is never written, so the two sets sit side by side and
-    existing results stay matched to the file they were scored against.
+    ``..._60_questions.json`` -> ``..._120_questions.json``, inside the board's
+    ``questions/`` directory. The 60-question file is an input and is never
+    written, so the two sets sit side by side and existing results stay matched
+    to the file they were scored against.
     """
     directory, base = os.path.split(qpath)
     stem, ext = os.path.splitext(base)
@@ -1622,6 +1634,9 @@ def balanced_path(qpath: str) -> str:
         stem = stem.replace("_60_questions", "_120_questions")
     else:
         stem = f"{stem}_120_questions"
+    # Keep the subdirectory even when the source is still beside the netlists.
+    if os.path.basename(directory) != QUESTIONS_SUBDIR:
+        directory = os.path.join(directory, QUESTIONS_SUBDIR)
     return os.path.join(directory, stem + ext)
 
 

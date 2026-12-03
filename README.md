@@ -133,7 +133,7 @@ Define test projects in `configs/projects.json`. Each entry maps a project name 
         "netlist_file": "./outputs/AcornRobotElectronics/cm4-robot.net",
         "spice_circuit_file": "./outputs/AcornRobotElectronics/cm4_robot_board.cir",
         "spice_json_file": "./outputs/AcornRobotElectronics/cm4-robot_SPICE_circuit.json",
-        "questions_json_file": "./outputs/AcornRobotElectronics/cm4-robot_60_questions.json",
+        "questions_json_file": "./outputs/Clean/AcornRobotElectronics/questions/cm4-robot_60_questions.json",
         "datasheet_files": [
             "./outputs/AcornRobotElectronics/datasheets/C18.pdf",
             "./outputs/AcornRobotElectronics/datasheets/U3.pdf"
@@ -311,10 +311,15 @@ OSHP_files/<repo>/                  pinned submodule, pristine, never written to
 outputs/Clean/<Board>/              everything derived from that board, clean
   <board>.net .cir .json .pdf .raw  schematic + SPICE + JSON representations
   <board>_SPICE_circuit.json
-  <board>_60_questions.json
   datasheets/  embeddings/  results/
   kicad/                            migrated clean sheets + PROVENANCE.json
   raw_export/                       unprocessed kicad-cli exports
+  questions/                        the Q&A benchmark for this board
+    <board>_60_questions.json         curated: 60 questions, 20 per category
+    <board>_120_questions.json        balanced: the same 60 at Q1-60, plus an
+                                      opposite-answer counterpart for each at
+                                      Q61-120, giving 60 YES / 60 NO
+    <board>_120_questions_REVIEW.md   which answers in it a machine decided
 outputs/Infected/<Family>/<Variant>/<Board>/   faulty boards (mutated sheets only)
 outputs/Infected/Legacy/            retired hand-made trojans, as patches
 ```
